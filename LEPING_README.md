@@ -9,15 +9,25 @@ Use the `leping` branch for these experiments. Pick a YAML in
 | Goal | Select this YAML | Recorded result |
 |---|---|---|
 | Verify setup or reproduce the reference | [TDS baseline](experiments/tds_baseline.yaml) | Four width-32 TDS blocks, 1.024 s. **25.07% test CER** in the sweep rerun. |
-| Try the best recorded offline model | [TDS + BiGRU](experiments/tds_bigru_offline.yaml) | **22.50% test CER** on the same held-out session. The backward GRU uses future frames. |
+| Try a recurrent offline model | [TDS + BiGRU](experiments/tds_bigru_offline.yaml) | **21.93% validation / 22.50% test CER**. The backward GRU uses future frames. |
 | Repeat the compact recurrent run | [CNN + BiGRU](experiments/cnn_bigru.yaml) | **76.72% test CER**. |
 | Compare context length and depth | [Four-case TDS sweep](experiments/tds_context_depth.yaml) | The width-32, four-block baseline won on validation. |
 | Test longer TDS context | [Width-48 TDS](experiments/tds_longer_context.yaml) | 1.536 s. A verified result has yet to be recorded here. |
-| Test chunked attention | [128-frame Conformer](experiments/tds_conformer/experiment.yaml) or [256-frame Conformer](experiments/tds_conformer/experiment_256.yaml) | The Drive archive is listed in the run record. Its scores and variant have yet to be verified. |
+| Try the best recorded validation result | [256-frame TDS + Conformer](experiments/tds_conformer/experiment_256.yaml) | **19.98% validation / 22.11% test CER**. Attention uses future frames within each chunk. |
+| Compare attention context | [128-frame TDS + Conformer](experiments/tds_conformer/experiment.yaml) | **27.29% validation / 28.81% test CER** for the 40-epoch run. |
 
-CER is character error rate. These results use one subject. The
+CER is character error rate; lower is better. Results use one subject and
+one seed per configuration. The test session has been evaluated repeatedly
+during development, so it is not an independent final estimate. The
 [run records](experiments/results/) retain the settings, metrics, training
 commit when verified, limitations, and artifact location.
+
+The 256-frame Conformer run used seed 1501, 40 epochs, and a Tesla T4. Its
+best checkpoint was selected by validation CER at zero-based epoch 39. The
+128-frame 80-epoch run reached **28.18% validation CER**; its local training
+log does not establish a test result. Its learning-rate schedule was also
+extended, so the 40- and 80-epoch comparison changes more than duration.
+These single-run comparisons do not establish variability across seeds.
 
 ## Data and environment
 
