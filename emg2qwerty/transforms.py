@@ -171,6 +171,47 @@ class RandomNoise:
 
 
 @dataclass
+class RandomTimeStretch:
+    """Resample the time axis using the same factor for both wrists."""
+
+    min_factor: float
+    max_factor: float
+
+    def __post_init__(self) -> None:
+        if not 0 < self.min_factor <= self.max_factor:
+            raise ValueError("Expected 0 < min_factor <= max_factor")
+
+    def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+        length = tensor.size(0)
+        factor = np.random.uniform(self.min_factor, self.max_factor)
+        new_length = max(1, round(length * factor))
+        if length == 0 or new_length == length:
+            return tensor
+
+        channels = tensor.reshape(length, -1).transpose(0, 1).unsqueeze(0)
+        stretched = torch.nn.functional.interpolate(
+            channels, size=new_length, mode="linear", align_corners=False
+        )
+        return stretched.squeeze(0).transpose(0, 1).reshape(new_length, *tensor.shape[1:])
+
+
+@dataclass
+class RandomAmplitudeScale:
+    """Multiply the entire EMG window by one random positive gain."""
+
+    min_factor: float
+    max_factor: float
+
+    def __post_init__(self) -> None:
+        if not 0 < self.min_factor <= self.max_factor:
+            raise ValueError("Expected 0 < min_factor <= max_factor")
+
+    def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+        factor = np.random.uniform(self.min_factor, self.max_factor)
+        return tensor * factor
+
+
+@dataclass
 class LogSpectrogram:
     """Creates log10-scaled spectrogram from an EMG signal. In the case of
     multi-channeled signal, the channels are treated independently.
