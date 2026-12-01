@@ -15,7 +15,7 @@ temporal_jitter:
 
 random_noise:
   _target_: emg2qwerty.transforms.RandomNoise
-  std: 0.03
+  std: 0.0
   mean: 0.0
 
 logspec:
