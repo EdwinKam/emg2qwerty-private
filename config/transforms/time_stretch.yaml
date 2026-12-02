@@ -15,8 +15,8 @@ temporal_jitter:
 
 time_stretch:
   _target_: emg2qwerty.transforms.RandomTimeStretch
-  min_factor: 0.95
-  max_factor: 1.05
+  min_factor: 1.1
+  max_factor: 1.1
 
 logspec:
   _target_: emg2qwerty.transforms.LogSpectrogram

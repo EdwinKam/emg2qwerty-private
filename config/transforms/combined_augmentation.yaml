@@ -15,17 +15,17 @@ temporal_jitter:
 
 time_stretch:
   _target_: emg2qwerty.transforms.RandomTimeStretch
-  min_factor: 0.95
-  max_factor: 1.05
+  min_factor: 1.1
+  max_factor: 1.1
 
 amplitude_scale:
   _target_: emg2qwerty.transforms.RandomAmplitudeScale
-  min_factor: 0.90
-  max_factor: 1.10
+  min_factor: 1.1
+  max_factor: 1.1
 
 random_noise:
   _target_: emg2qwerty.transforms.RandomNoise
-  std: 0.005
+  std: 0.01
   mean: 0.0
 
 logspec:
