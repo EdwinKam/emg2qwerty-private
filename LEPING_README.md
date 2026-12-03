@@ -2,7 +2,7 @@
 
 Use the `leping` branch for these experiments. Pick a YAML in
 [`experiments/`](experiments/) and run it with the same
-[Colab notebook](Colab_setup.ipynb) or [command-line launcher](scripts/run_experiment.py).
+[Colab notebook](Colab_setup_model.ipynb) or [command-line launcher](scripts/run_experiment.py).
 
 ## What to run
 
@@ -56,7 +56,7 @@ protocol.
 
 ## Run in Colab
 
-1. Import [`Colab_setup.ipynb`](Colab_setup.ipynb) from the `leping` branch
+1. Import [`Colab_setup_model.ipynb`](Colab_setup_model.ipynb) from the project branch
    and select a hosted GPU. Put the dataset ZIP in Drive and mount Drive
    when prompted.
 2. The notebook defaults to fetching `refs/heads/leping` from Edwin’s GitHub
