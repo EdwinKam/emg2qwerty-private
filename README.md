@@ -3,6 +3,11 @@
 
 This course project is built upon the emg2qwerty work from Meta. The first section of this README provides some guidance for working with the repo and contains a running list of FAQs. **Note that the rest of the README is from the original repo and we encourage you to take a look at their work.**
 
+## Course project experiments
+
+For Leping’s experiment choices, GitHub-first Colab instructions, and
+verified run records, start with [LEPING_README.md](LEPING_README.md).
+
 ## Guiding Tips + FAQs
 _Last updated 2/13/2025_
 - Read through the Project Guidelines to ensure that you have a clear understanding of what we expect
@@ -144,3 +149,39 @@ emg2qwerty is CC-BY-NC-4.0 licensed, as found in the LICENSE file.
       url={https://arxiv.org/abs/2410.20081},
 }
 ```
+
+## Single-user TDS context and depth experiment
+
+The [experiment write-up](docs/tds-context-sweep.md) records the four-way
+context and depth comparison, earlier CNN and BiGRU results, and instructions
+to reproduce the sweep and recover its artifacts.
+
+## CNN-BiGRU experiment
+
+The optional `cnn_bigru_ctc` model keeps the single-user splits, spectrogram
+preprocessing, CTC loss, greedy decoding, and metrics used by the TDS baseline.
+It applies a small temporal convolution and a two-layer bidirectional GRU. The
+baseline remains the default. Select the new architecture with the Hydra
+argument `model=cnn_bigru_ctc`; see `config/model/cnn_bigru_ctc.yaml` for its
+size settings. Use a published branch or commit containing this file when
+running on Colab; local source files are not automatically synchronized.
+
+Start with a short run before committing GPU credits, then compare validation
+CER and runtime under the same data splits and decoding settings. The model
+uses future context and is therefore intended for offline evaluation. The
+existing test loader evaluates an entire session at once: memory and runtime
+on a T4 have not yet been measured, so test that path before a long run. Do not
+compare truncated test sessions as if they were the full baseline test.
+
+## TDS-BiGRU experiment
+
+Select `model=tds_bigru_ctc` to compare the baseline TDS front end (including
+four TDS blocks) with an added two-layer bidirectional GRU. The defaults retain
+the baseline's wrist feature size, preprocessing, data splits, CTC loss, and
+greedy decoder. The GRU has 128 hidden units per direction, matching the
+smaller CNN-BiGRU model. The TDS layers shorten each spectrogram by 124 frames;
+sequence lengths are adjusted before packing and computing CTC loss.
+
+This is an offline model because the backward GRU uses future context. The
+[run record](experiments/results/tds_bigru_offline/) links to the completed
+run and its reproduction manifest.
