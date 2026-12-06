@@ -34,7 +34,6 @@ transforms:
   train:
     - ${to_tensor}
     - ${band_rotation}
-    - ${temporal_jitter}
     - ${random_noise}
     - ${logspec}
     - ${specaug}

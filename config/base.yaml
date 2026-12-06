@@ -20,7 +20,11 @@ trainer:
   accelerator: gpu
   devices: 1
   num_nodes: 1
+<<<<<<< HEAD
   max_epochs: 40
+=======
+  max_epochs: 150
+>>>>>>> f4cae8d (init main)
   default_root_dir: ${hydra:runtime.output_dir}
 
 callbacks:

@@ -155,6 +155,7 @@ class TemporalAlignmentJitter:
 
 
 @dataclass
+<<<<<<< HEAD
 class RandomNoise:
     """Add Gaussian noise independently to each EMG sample."""
 
@@ -212,6 +213,8 @@ class RandomAmplitudeScale:
 
 
 @dataclass
+=======
+>>>>>>> f4cae8d (init main)
 class LogSpectrogram:
     """Creates log10-scaled spectrogram from an EMG signal. In the case of
     multi-channeled signal, the channels are treated independently.
