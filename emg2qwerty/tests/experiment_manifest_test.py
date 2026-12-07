@@ -44,6 +44,7 @@ def test_experiment_configs_preserve_the_recorded_protocol(manifest, expected):
         assert config.trainer.max_epochs == 40
         assert config.batch_size == 32
         assert config.seed == 1501
+        assert any(t._target_.endswith('.TemporalAlignmentJitter') for t in config.transforms.train)
         assert config.module.kernel_width == width
         assert list(config.module.block_channels) == [24] * blocks
         assert config.datamodule.get("extra_left_context", 0) == extra_context
@@ -72,3 +73,4 @@ def test_cnn_bigru_manifest_matches_archived_setup():
     assert config.trainer.max_epochs == 40
     assert config.batch_size == 32
     assert config.seed == 1501
+    assert any(t._target_.endswith('.TemporalAlignmentJitter') for t in config.transforms.train)

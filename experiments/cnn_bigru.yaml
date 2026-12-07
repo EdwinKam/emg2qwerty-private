@@ -4,7 +4,7 @@ split: single_user
 seed: 1501
 epochs: 40
 overrides:
-  - transforms=log_spectrogram
+  - transforms=log_spectrogram_with_jitter
   - optimizer=adam
   - lr_scheduler=linear_warmup_cosine_annealing
   - decoder=ctc_greedy

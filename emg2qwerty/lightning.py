@@ -19,7 +19,11 @@ from torchmetrics import MetricCollection
 
 from emg2qwerty import utils
 from emg2qwerty.charset import charset
-from emg2qwerty.data import LabelData, WindowedEMGDataset
+from emg2qwerty.data import (
+    LabelData,
+    RandomSequenceConcatDataset,
+    WindowedEMGDataset,
+)
 from emg2qwerty.metrics import CharacterErrorRates
 from emg2qwerty.modules import (
     MultiBandRotationInvariantMLP,
@@ -43,12 +47,16 @@ class WindowedEMGDataModule(pl.LightningDataModule):
         val_transform: Transform[np.ndarray, torch.Tensor],
         test_transform: Transform[np.ndarray, torch.Tensor],
         extra_left_context: int = 0,
+        concat_probability: float = 0.0,
     ) -> None:
         super().__init__()
 
         self.window_length = window_length
         self.padding = padding
         self.extra_left_context = extra_left_context
+        if not 0.0 <= concat_probability <= 1.0:
+            raise ValueError("concat_probability must be between 0 and 1")
+        self.concat_probability = concat_probability
 
         self.batch_size = batch_size
         self.num_workers = num_workers
@@ -62,19 +70,22 @@ class WindowedEMGDataModule(pl.LightningDataModule):
         self.test_transform = test_transform
 
     def setup(self, stage: str | None = None) -> None:
-        self.train_dataset = ConcatDataset(
-            [
-                WindowedEMGDataset(
-                    hdf5_path,
-                    transform=self.train_transform,
-                    window_length=self.window_length,
-                    padding=self.padding,
-                    extra_left_context=self.extra_left_context,
-                    jitter=True,
+        train_datasets = []
+        for hdf5_path in self.train_sessions:
+            session_dataset = WindowedEMGDataset(
+                hdf5_path,
+                transform=self.train_transform,
+                window_length=self.window_length,
+                padding=self.padding,
+                extra_left_context=self.extra_left_context,
+                jitter=True,
+            )
+            if self.concat_probability > 0:
+                session_dataset = RandomSequenceConcatDataset(
+                    session_dataset, probability=self.concat_probability
                 )
-                for hdf5_path in self.train_sessions
-            ]
-        )
+            train_datasets.append(session_dataset)
+        self.train_dataset = ConcatDataset(train_datasets)
         self.val_dataset = ConcatDataset(
             [
                 WindowedEMGDataset(
@@ -205,7 +216,7 @@ class TDSConvCTCModule(pl.LightningModule):
         return self.model(inputs)
 
     def _step(
-        self, phase: str, batch: dict[str, torch.Tensor], *args, **kwargs
+        self, phase: str, batch: dict[str, torch.Tensor], batch_idx: int, *args, **kwargs
     ) -> torch.Tensor:
         inputs = batch["inputs"]
         targets = batch["targets"]
@@ -243,6 +254,26 @@ class TDSConvCTCModule(pl.LightningModule):
             # Unpad targets (T, N) for batch entry
             target = LabelData.from_labels(targets[: target_lengths[i], i])
             metrics.update(prediction=predictions[i], target=target)
+
+            if phase == "test" and batch_idx == 0 and i == 0 and self.global_rank == 0:
+                length = int(emission_lengths[i].item())
+                scores = emissions[:max(length, 0), i]
+                blank_rate = "n/a"
+                if length > 0:
+                    labels = scores.argmax(dim=-1)
+                    fraction = (labels == charset().null_class).float().mean().item()
+                    blank_rate = f"{fraction:.1%}"
+
+                print(
+                    "[CTC debug] First test example\n"
+                    f"  Target: {target.text[:120]!r} ({len(target.text)} chars)\n"
+                    f"  Prediction: {predictions[i].text[:120]!r} "
+                    f"({len(predictions[i].text)} chars)\n"
+                    f"  Valid frames: {length}\n"
+                    f"  Scores finite: {torch.isfinite(scores).all().item()}\n"
+                    f"  CTC blank rate: {blank_rate}",
+                    flush=True,
+                )
 
         self.log(f"{phase}/loss", loss, batch_size=N, sync_dist=True)
         return loss

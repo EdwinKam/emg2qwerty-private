@@ -54,6 +54,11 @@ compares cases by validation CER and evaluates the validation winner on the
 full held-out session. Individual manifests record departures from this
 protocol.
 
+The recorded Leping experiments use `log_spectrogram_with_jitter`, preserving
+their original temporal alignment jitter. The shared `log_spectrogram` default
+on main omits that transform. Choose the preprocessing explicitly when
+comparing runs; changing it changes the training protocol.
+
 ## Run in Colab
 
 1. Import [`Colab_setup_model.ipynb`](Colab_setup_model.ipynb) from the project branch
