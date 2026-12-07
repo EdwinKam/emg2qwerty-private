@@ -198,11 +198,7 @@ class TDSConvCTCModule(pl.LightningModule):
         return self.model(inputs)
 
     def _step(
-<<<<<<< HEAD
         self, phase: str, batch: dict[str, torch.Tensor], batch_idx: int, *args, **kwargs
-=======
-        self, phase: str, batch: dict[str, torch.Tensor], *args, **kwargs
->>>>>>> f4cae8d (init main)
     ) -> torch.Tensor:
         inputs = batch["inputs"]
         targets = batch["targets"]
@@ -241,7 +237,6 @@ class TDSConvCTCModule(pl.LightningModule):
             target = LabelData.from_labels(targets[: target_lengths[i], i])
             metrics.update(prediction=predictions[i], target=target)
 
-<<<<<<< HEAD
             if phase == "test" and batch_idx == 0 and i == 0 and self.global_rank == 0:
                 length = int(emission_lengths[i].item())
                 scores = emissions[:max(length, 0), i]
@@ -262,8 +257,6 @@ class TDSConvCTCModule(pl.LightningModule):
                     flush=True,
                 )
 
-=======
->>>>>>> f4cae8d (init main)
         self.log(f"{phase}/loss", loss, batch_size=N, sync_dist=True)
         return loss
 
