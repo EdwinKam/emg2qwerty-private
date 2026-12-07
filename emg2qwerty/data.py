@@ -541,3 +541,37 @@ class WindowedEMGDataset(torch.utils.data.Dataset):
             "input_lengths": input_lengths,
             "target_lengths": target_lengths,
         }
+
+
+class RandomSequenceConcatDataset(torch.utils.data.Dataset):
+    """Optionally concatenate two training examples into one CTC sequence.
+
+    The paired examples are drawn from the same underlying session dataset.
+    Inputs are already transformed, so concatenation happens along time and
+    target labels are joined in the same order. This does not insert a CTC
+    blank target: CTC learns blank emissions as part of its alignment.
+    """
+
+    def __init__(self, dataset: torch.utils.data.Dataset, probability: float) -> None:
+        if not 0.0 <= probability <= 1.0:
+            raise ValueError("probability must be between 0 and 1")
+        self.dataset = dataset
+        self.probability = probability
+
+    def __len__(self) -> int:
+        return len(self.dataset)
+
+    def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
+        first_inputs, first_targets = self.dataset[idx]
+        if len(self.dataset) < 2 or np.random.random() >= self.probability:
+            return first_inputs, first_targets
+
+        second_idx = np.random.randint(0, len(self.dataset) - 1)
+        if second_idx >= idx:
+            second_idx += 1
+        second_inputs, second_targets = self.dataset[second_idx]
+
+        return (
+            torch.cat((first_inputs, second_inputs), dim=0),
+            torch.cat((first_targets, second_targets), dim=0),
+        )
