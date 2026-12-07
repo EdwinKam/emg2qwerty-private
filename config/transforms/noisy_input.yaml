@@ -9,13 +9,9 @@ band_rotation:
     _target_: emg2qwerty.transforms.RandomBandRotation
     offsets: [-1, 0, 1]
 
-temporal_jitter:
-  _target_: emg2qwerty.transforms.TemporalAlignmentJitter
-  max_offset: 120  # Max 60ms jitter for 2kHz EMG
-
 random_noise:
   _target_: emg2qwerty.transforms.RandomNoise
-  std: 0.0
+  std: 0.04
   mean: 0.0
 
 logspec:
@@ -34,7 +30,6 @@ transforms:
   train:
     - ${to_tensor}
     - ${band_rotation}
-    - ${temporal_jitter}
     - ${random_noise}
     - ${logspec}
     - ${specaug}

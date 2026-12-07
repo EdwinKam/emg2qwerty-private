@@ -19,7 +19,11 @@ from torchmetrics import MetricCollection
 
 from emg2qwerty import utils
 from emg2qwerty.charset import charset
-from emg2qwerty.data import LabelData, WindowedEMGDataset
+from emg2qwerty.data import (
+    LabelData,
+    RandomSequenceConcatDataset,
+    WindowedEMGDataset,
+)
 from emg2qwerty.metrics import CharacterErrorRates
 from emg2qwerty.modules import (
     MultiBandRotationInvariantMLP,
@@ -42,11 +46,15 @@ class WindowedEMGDataModule(pl.LightningDataModule):
         train_transform: Transform[np.ndarray, torch.Tensor],
         val_transform: Transform[np.ndarray, torch.Tensor],
         test_transform: Transform[np.ndarray, torch.Tensor],
+        concat_probability: float = 0.0,
     ) -> None:
         super().__init__()
 
         self.window_length = window_length
         self.padding = padding
+        if not 0.0 <= concat_probability <= 1.0:
+            raise ValueError("concat_probability must be between 0 and 1")
+        self.concat_probability = concat_probability
 
         self.batch_size = batch_size
         self.num_workers = num_workers
@@ -60,18 +68,21 @@ class WindowedEMGDataModule(pl.LightningDataModule):
         self.test_transform = test_transform
 
     def setup(self, stage: str | None = None) -> None:
-        self.train_dataset = ConcatDataset(
-            [
-                WindowedEMGDataset(
-                    hdf5_path,
-                    transform=self.train_transform,
-                    window_length=self.window_length,
-                    padding=self.padding,
-                    jitter=True,
+        train_datasets = []
+        for hdf5_path in self.train_sessions:
+            session_dataset = WindowedEMGDataset(
+                hdf5_path,
+                transform=self.train_transform,
+                window_length=self.window_length,
+                padding=self.padding,
+                jitter=True,
+            )
+            if self.concat_probability > 0:
+                session_dataset = RandomSequenceConcatDataset(
+                    session_dataset, probability=self.concat_probability
                 )
-                for hdf5_path in self.train_sessions
-            ]
-        )
+            train_datasets.append(session_dataset)
+        self.train_dataset = ConcatDataset(train_datasets)
         self.val_dataset = ConcatDataset(
             [
                 WindowedEMGDataset(
